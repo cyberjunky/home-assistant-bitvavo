@@ -1,6 +1,4 @@
 {
   "name": "Bitvavo",
-  "homeassistant": "2025.1.0",
-  "hacs": "2.0.5",
-  "render_readme": true
+  "homeassistant": "2025.1.0"
 }
