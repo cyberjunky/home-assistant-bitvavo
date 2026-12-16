@@ -67,7 +67,7 @@ Alternatively:
 3. Add via Settings → Devices & Services → **+ Add Integration**
 4. Search for "Bitvavo"
 
-Home Assistant 2025.1 or newer is required.
+Home Assistant 2026.3 or newer is required.
 
 ## Configuration
 

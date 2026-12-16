@@ -9,7 +9,7 @@ from typing import Any
 import voluptuous as vol
 from bitvavo.BitvavoClient import BitvavoClient
 from bitvavo.BitvavoExceptions import BitvavoAuthError, BitvavoException
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -28,12 +28,12 @@ from .errors import CannotConnect, InvalidAuth
 
 _LOGGER = logging.getLogger(__name__)
 
+PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+
 DATA_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_API_KEY): TextSelector(),
-        vol.Required(CONF_API_SECRET): TextSelector(
-            TextSelectorConfig(type=TextSelectorType.PASSWORD)
-        ),
+        vol.Required(CONF_API_KEY): PASSWORD_SELECTOR,
+        vol.Required(CONF_API_SECRET): PASSWORD_SELECTOR,
     }
 )
 
@@ -147,10 +147,7 @@ class BitvavoConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=self.add_suggested_values_to_schema(
-                DATA_SCHEMA,
-                user_input or {CONF_API_KEY: self._get_reauth_entry().data[CONF_API_KEY]},
-            ),
+            data_schema=self.add_suggested_values_to_schema(DATA_SCHEMA, user_input),
             errors=errors,
         )
 
@@ -198,8 +195,8 @@ class BitvavoConfigFlow(ConfigFlow, domain=DOMAIN):
         return info, errors
 
 
-class BitvavoOptionsFlowHandler(OptionsFlow):
-    """Handle Bitvavo options."""
+class BitvavoOptionsFlowHandler(OptionsFlowWithReload):
+    """Handle Bitvavo options; the entry reloads when they change."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Manage Bitvavo options."""

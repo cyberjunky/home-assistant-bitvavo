@@ -84,6 +84,10 @@ async def test_reauth_flow(
     config_entry.add_to_hass(hass)
     result = await config_entry.start_reauth_flow(hass)
     assert result["step_id"] == "reauth_confirm"
+    # Both are hidden while typing, and the stored key is not shown
+    for key, field in result["data_schema"].schema.items():
+        assert field.config["type"] == "password"
+        assert not key.description
 
     mock_client.get_balance.side_effect = BitvavoAuthError(403, {"errorCode": 305})
     result = await hass.config_entries.flow.async_configure(
@@ -120,6 +124,21 @@ async def test_reconfigure_flow(
 
     await hass.async_block_till_done()
     await hass.config_entries.async_unload(config_entry.entry_id)
+
+
+async def test_reconfigure_loaded_entry_reloads_once(
+    hass: HomeAssistant,
+    mock_client: AsyncMock,
+    config_entry: MockConfigEntry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    result = await config_entry.start_reconfigure_flow(hass)
+    await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_MARKETS: ["ETH-EUR"]})
+    await hass.async_block_till_done()
+    assert "has an update listener" not in caplog.text
+    assert await hass.config_entries.async_unload(config_entry.entry_id)
 
 
 async def test_reconfigure_flow_cannot_connect(
