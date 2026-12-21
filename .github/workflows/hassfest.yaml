@@ -55,6 +55,8 @@ jobs:
           pip install -r requirements_lint.txt
           pip install -r requirements.txt
           pip install "$(python -c 'import json;print(" ".join(json.load(open("custom_components/bitvavo/manifest.json"))["requirements"]))')"
+          # In the version this Home Assistant was released with: a newer habluetooth broke every test
+          pip install "$(grep '^habluetooth==' "$(python -c 'import homeassistant as h; print(h.__path__[0])')/package_constraints.txt")"
 
       - name: Lint with ruff
         run: |
